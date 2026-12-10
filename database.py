@@ -188,15 +188,13 @@ def update_scholar_result_tags(result_ids, tags):
     conn.close()
 
 
-def mark_scholar_results_tags(links, titles, tag):
-    """Batch update tags for scholar results by link/title."""
-    if not links and not titles:
+def mark_scholar_results_tags_by_ids(ids, tag):
+    """Batch update tags for scholar results by primary key id."""
+    if not ids:
         return
     conn = get_connection()
-    for link in links:
-        conn.execute("UPDATE scholar_search_results SET tags=? WHERE link=?", (tag, link))
-    for title in titles:
-        conn.execute("UPDATE scholar_search_results SET tags=? WHERE title=?", (tag, title))
+    for id_ in ids:
+        conn.execute("UPDATE scholar_search_results SET tags=? WHERE id=?", (tag, id_))
     conn.commit()
     conn.close()
 
@@ -2845,19 +2843,25 @@ def delete_raw_results_by_ids(ids):
 # ---- Scholar search results (literature screening) ----
 
 def insert_scholar_results(query, results, screen_engine=""):
-    """Save raw Scholar search results to scholar_search_results table."""
+    """Save raw Scholar search results to scholar_search_results table.
+
+    Writes the auto-assigned primary key back into each result dict as r["id"],
+    so callers can later target the exact row (link is not unique).
+    """
     if not results:
         return
     conn = get_connection()
-    conn.executemany(
-        "INSERT INTO scholar_search_results (query, title, authors, year, publication, "
-        "snippet, link, pdf_url, cited_by, screen_engine) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        [(query, r["title"], r.get("authors", ""), str(r.get("year", "")),
-          r.get("publication", ""), r.get("snippet", ""), r.get("link", ""),
-          r.get("pdfUrl", ""), str(r.get("citedBy", "")), screen_engine)
-         for r in results]
-    )
+    cur = conn.cursor()
+    for r in results:
+        cur.execute(
+            "INSERT INTO scholar_search_results (query, title, authors, year, publication, "
+            "snippet, link, pdf_url, cited_by, screen_engine) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (query, r["title"], r.get("authors", ""), str(r.get("year", "")),
+             r.get("publication", ""), r.get("snippet", ""), r.get("link", ""),
+             r.get("pdfUrl", ""), str(r.get("citedBy", "")), screen_engine)
+        )
+        r["id"] = cur.lastrowid
     conn.commit()
     conn.close()
 
@@ -2898,47 +2902,34 @@ def get_scholar_results_by_query(query, screen_engine=None):
              "tags": r[13]} for r in rows]
 
 
-def mark_scholar_results_gemini_selected(links, titles, reasons=None):
-    """Mark scholar results as gemini_selected (passed Gemini screening).
-    Optionally store screening reasons.
-    reasons: dict mapping link/title -> reason string.
-    """
-    if not links and not titles:
+def mark_scholar_results_gemini_selected_by_ids(ids, reasons=None):
+    """Mark scholar results as gemini_selected by primary key id."""
+    if not ids:
         return
     conn = get_connection()
-    for link in links:
-        reason = (reasons or {}).get(link, "") if reasons else ""
+    for id_ in ids:
+        reason = (reasons or {}).get(id_, "") if reasons else ""
         conn.execute(
-            "UPDATE scholar_search_results SET status='gemini_selected', gemini_reason=? WHERE link=?",
-            (reason, link)
-        )
-    for title in titles:
-        reason = (reasons or {}).get(title, "") if reasons else ""
-        conn.execute(
-            "UPDATE scholar_search_results SET status='gemini_selected', gemini_reason=? "
-            "WHERE title=? AND status='active'",
-            (reason, title)
+            "UPDATE scholar_search_results SET status='gemini_selected', gemini_reason=? WHERE id=?",
+            (reason, id_)
         )
     conn.commit()
     conn.close()
 
 
-def mark_scholar_results_status(links, titles, status):
-    """Batch update status for scholar results (cleaned/deduped).
-    Uses links first, falls back to titles for items with empty links."""
-    if not links and not titles:
+def mark_scholar_results_status_by_ids(ids, status):
+    """Batch update status for scholar results by primary key id.
+
+    Targets rows by their unique id, so rows sharing the same link are not
+    affected.
+    """
+    if not ids:
         return
     conn = get_connection()
-    for link in links:
+    for id_ in ids:
         conn.execute(
-            "UPDATE scholar_search_results SET status=? WHERE link=?",
-            (status, link)
-        )
-    for title in titles:
-        conn.execute(
-            "UPDATE scholar_search_results SET status=? WHERE title=? "
-            "AND status IN ('active','gemini_selected')",
-            (status, title)
+            "UPDATE scholar_search_results SET status=? WHERE id=?",
+            (status, id_)
         )
     conn.commit()
     conn.close()

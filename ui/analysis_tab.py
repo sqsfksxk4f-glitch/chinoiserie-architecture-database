@@ -212,7 +212,8 @@ class AnalysisTab:
             # figure 缩放到画布控件尺寸导致压扁，这里恢复其原始尺寸并按印刷
             # 分辨率导出。其余图保持原行为（去首轴标题后直接 savefig）。
             intended = getattr(fig, "_intended_size_inches", None)
-            strip_main = intended is None
+            hi_dpi = getattr(fig, "_export_hi_dpi", False)
+            strip_main = (intended is None) and not hi_dpi
             main_ax = fig.axes[0] if fig.axes else None
             saved = main_ax.get_title() if (strip_main and main_ax) else ""
             if strip_main and main_ax:
@@ -220,6 +221,8 @@ class AnalysisTab:
             try:
                 if intended is not None:
                     fig.set_size_inches(*intended)
+                    fig.savefig(path, dpi=300, bbox_inches="tight")
+                elif hi_dpi:
                     fig.savefig(path, dpi=300, bbox_inches="tight")
                 else:
                     fig.savefig(path)
@@ -486,6 +489,7 @@ class AnalysisTab:
 
         # --- Figure ---
         fig = Figure(figsize=(10, 5.5), dpi=100)
+        fig._export_hi_dpi = True
         ax = fig.add_subplot(111, projection=ccrs.Robinson())
         ax.set_global()
 
@@ -725,7 +729,7 @@ class AnalysisTab:
         from matplotlib.patches import Rectangle
         # Case
         ax_leg.scatter([0.125], [0.82], s=40, c="#f97316", alpha=0.5, edgecolors="none", clip_on=False)
-        ax_leg.text(0.28, 0.82, "Chinoiserie Architecture case", fontsize=7, va="center", ha="left")
+        ax_leg.text(0.28, 0.82, "Chinoiserie Architecture case (darker = denser)", fontsize=7, va="center", ha="left")
         # Land
         ax_leg.add_patch(Rectangle((0.05, 0.48), 0.15, 0.12, facecolor="#d9dde0", edgecolor="none", clip_on=False))
         ax_leg.text(0.28, 0.54, "Land", fontsize=7, va="center", ha="left")

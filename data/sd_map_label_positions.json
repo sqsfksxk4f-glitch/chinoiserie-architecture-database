@@ -6,20 +6,20 @@
     "va": "center"
   },
   "India": {
-    "ox": -15.1,
+    "ox": -25.9,
     "oy": 0.6,
     "ha": "center",
     "va": "center"
   },
   "Bhutan": {
-    "ox": 26.7,
-    "oy": 7.9,
+    "ox": -5.7,
+    "oy": 19.4,
     "ha": "right",
     "va": "center"
   },
   "Nepal": {
-    "ox": 5.4,
-    "oy": 6.2,
+    "ox": -24.1,
+    "oy": 8.4,
     "ha": "right",
     "va": "center"
   },
@@ -30,8 +30,8 @@
     "va": "center"
   },
   "Singapore": {
-    "ox": -6.4,
-    "oy": -6.4,
+    "ox": -5.0,
+    "oy": -15.8,
     "ha": "right",
     "va": "center"
   },
@@ -48,44 +48,44 @@
     "va": "center"
   },
   "Lao People's Democratic Republic": {
-    "ox": 123.4,
-    "oy": -0.5,
+    "ox": 62.2,
+    "oy": 29.0,
     "ha": "right",
     "va": "center"
   },
   "Viet Nam": {
-    "ox": 0.0,
-    "oy": 9.0,
+    "ox": 23.0,
+    "oy": -1.1,
     "ha": "center",
     "va": "center"
   },
   "Republic of Korea": {
-    "ox": -9.0,
-    "oy": 0.0,
+    "ox": -16.9,
+    "oy": -2.9,
     "ha": "right",
     "va": "center"
   },
   "Democratic People's Republic of Korea": {
-    "ox": 13.0,
-    "oy": 20.2,
+    "ox": 21.6,
+    "oy": 31.7,
     "ha": "center",
     "va": "center"
   },
   "Malaysia": {
-    "ox": -9.0,
-    "oy": 0.0,
+    "ox": -24.8,
+    "oy": 0.7,
     "ha": "right",
     "va": "center"
   },
   "Indonesia": {
-    "ox": 0.0,
-    "oy": -9.0,
+    "ox": -0.7,
+    "oy": -13.3,
     "ha": "center",
     "va": "center"
   },
   "Japan": {
-    "ox": 9.0,
-    "oy": 0.0,
+    "ox": 9.7,
+    "oy": -15.8,
     "ha": "left",
     "va": "center"
   },
@@ -102,9 +102,15 @@
     "va": "center"
   },
   "Mongolia": {
-    "ox": -14.8,
-    "oy": 19.4,
+    "ox": -19.1,
+    "oy": 25.2,
     "ha": "left",
+    "va": "center"
+  },
+  "Russian Federation": {
+    "ox": -19.4,
+    "oy": 30.6,
+    "ha": "center",
     "va": "center"
   },
   "Kazakhstan": {
@@ -125,12 +131,6 @@
     "ha": "right",
     "va": "center"
   },
-  "Russian Federation": {
-    "ox": 35.3,
-    "oy": 1.8,
-    "ha": "center",
-    "va": "center"
-  },
   "Seychelles": {
     "ox": -9.0,
     "oy": 0.0,
@@ -147,7 +147,7 @@
     "ox": 10.6,
     "oy": -10.6,
     "ha": "left",
-    "va": "top"
+    "va": "center"
   },
   "Republic of Moldova": {
     "ox": 44.6,
@@ -180,26 +180,8 @@
     "va": "center"
   },
   "Austria": {
-    "ox": 15.8,
-    "oy": -43.5,
-    "ha": "center",
-    "va": "center"
-  },
-  "Latvia": {
-    "ox": 13.4,
-    "oy": 22.3,
-    "ha": "right",
-    "va": "center"
-  },
-  "Germany": {
-    "ox": -7.7,
-    "oy": 19.9,
-    "ha": "right",
-    "va": "center"
-  },
-  "Italy": {
-    "ox": 1.4,
-    "oy": -14.4,
+    "ox": 19.4,
+    "oy": -51.4,
     "ha": "center",
     "va": "center"
   },
@@ -209,15 +191,33 @@
     "ha": "right",
     "va": "center"
   },
+  "Latvia": {
+    "ox": 13.4,
+    "oy": 22.3,
+    "ha": "right",
+    "va": "center"
+  },
+  "Germany": {
+    "ox": -4.8,
+    "oy": 26.4,
+    "ha": "right",
+    "va": "center"
+  },
+  "Italy": {
+    "ox": -12.3,
+    "oy": -22.3,
+    "ha": "center",
+    "va": "center"
+  },
   "Switzerland": {
-    "ox": -27.4,
-    "oy": -44.2,
+    "ox": 2.1,
+    "oy": -39.9,
     "ha": "center",
     "va": "center"
   },
   "France": {
-    "ox": -11.2,
-    "oy": -1.4,
+    "ox": -16.2,
+    "oy": -7.2,
     "ha": "right",
     "va": "center"
   },
@@ -228,26 +228,26 @@
     "va": "center"
   },
   "Netherlands": {
-    "ox": -4.1,
-    "oy": 47.7,
+    "ox": -19.2,
+    "oy": 44.8,
     "ha": "right",
     "va": "center"
   },
   "Belgium": {
-    "ox": -33.4,
-    "oy": 40.0,
+    "ox": -42.8,
+    "oy": 36.4,
     "ha": "right",
     "va": "center"
   },
   "Spain": {
-    "ox": -4.3,
-    "oy": 6.1,
+    "ox": -10.8,
+    "oy": 9.7,
     "ha": "center",
     "va": "center"
   },
   "Ireland": {
-    "ox": -21.2,
-    "oy": 12.5,
+    "ox": -42.1,
+    "oy": 13.2,
     "ha": "right",
     "va": "center"
   },
@@ -258,14 +258,14 @@
     "va": "center"
   },
   "Sweden": {
-    "ox": 1.8,
-    "oy": 19.8,
+    "ox": 32.8,
+    "oy": 35.6,
     "ha": "right",
     "va": "center"
   },
   "Denmark": {
-    "ox": -3.7,
-    "oy": 22.4,
+    "ox": 17.9,
+    "oy": 35.4,
     "ha": "right",
     "va": "center"
   },
@@ -312,10 +312,10 @@
     "va": "center"
   },
   "United States of America": {
-    "ox": 0.0,
-    "oy": -15.0,
+    "ox": 41.0,
+    "oy": -10.7,
     "ha": "center",
-    "va": "top"
+    "va": "center"
   },
   "Canada": {
     "ox": -9.0,
@@ -330,8 +330,8 @@
     "va": "center"
   },
   "Guyana": {
-    "ox": 0.0,
-    "oy": 9.0,
+    "ox": 3.6,
+    "oy": 14.0,
     "ha": "center",
     "va": "center"
   },

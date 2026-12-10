@@ -3483,6 +3483,7 @@ class LiteratureSearchDialog:
                         "_screen_engine": r.get("screen_engine", ""),
                         "_query": query_label,
                         "_idx": self._idx_counter,
+                        "_dbid": r["id"],
                         "created_at": r.get("created_at", ""),
                     }
                     self._results.append(item)
@@ -3736,16 +3737,16 @@ class LiteratureSearchDialog:
 
             if relevant:
                 empty_count = 0
-                # Mark DS-selected in database with reasons
+                # Mark DS-selected in database with reasons (by primary key id)
+                ds_ids = []
                 reasons = {}
                 for r, reason in relevant:
-                    key = r.get("link", "") or r.get("title", "")
-                    if key:
-                        reasons[key] = reason
-                ds_links = [r.get("link", "") for r, _ in relevant if r.get("link")]
-                ds_titles = [r.get("title", "") for r, _ in relevant if not r.get("link")]
+                    rid = r.get("id")
+                    if rid is not None:
+                        ds_ids.append(rid)
+                        reasons[rid] = reason
                 try:
-                    db.mark_scholar_results_gemini_selected(ds_links, ds_titles, reasons)
+                    db.mark_scholar_results_gemini_selected_by_ids(ds_ids, reasons)
                 except Exception as e:
                     print(f"[LiteratureSearch] ds mark error: {e}")
 
@@ -3955,10 +3956,22 @@ class LiteratureSearchDialog:
         except Exception as e:
             print(f"[LiteratureSearch] save raw error: {e}")
 
-    def _mark_ds_selected(self, links, titles, reasons=None):
+    def _mark_ds_selected(self, relevant):
+        """Mark screened results as gemini_selected by primary key id.
+
+        `relevant` is a list of (result_dict, reason_str) tuples. The dicts must
+        already have their DB id written back by insert_scholar_results.
+        """
         try:
             import database as db
-            db.mark_scholar_results_gemini_selected(links, titles, reasons)
+            ds_ids = []
+            reasons = {}
+            for r, reason in relevant:
+                rid = r.get("id")
+                if rid is not None:
+                    ds_ids.append(rid)
+                    reasons[rid] = reason
+            db.mark_scholar_results_gemini_selected_by_ids(ds_ids, reasons)
         except Exception as e:
             print(f"[LiteratureSearch] ds mark error: {e}")
 
@@ -4059,15 +4072,8 @@ class LiteratureSearchDialog:
                         empty_count = 0
                         all_relevant.extend(r for r, _ in relevant)
                         label = f"[{group_name}·Scholar·{engine}] {kw}"
-                        reasons = {}
-                        for r, reason in relevant:
-                            key = r.get("link", "") or r.get("title", "")
-                            if key:
-                                reasons[key] = reason
-                        ds_links = [r.get("link", "") for r, _ in relevant if r.get("link")]
-                        ds_titles = [r.get("title", "") for r, _ in relevant if not r.get("link")]
-                        self.win.after(0, lambda _l=ds_links, _t=ds_titles, _rs=reasons:
-                            self._mark_ds_selected(_l, _t, _rs))
+                        self.win.after(0, lambda _r=list(relevant):
+                            self._mark_ds_selected(_r))
                         self.win.after(0, lambda _q=label, _r=list(relevant), _e=f"Scholar·{engine}", _gn=group_name: (
                             self._add_batch_to_tree(_q, _r, _e, group_name=_gn),
                             self._update_filter_queries(),
@@ -4230,6 +4236,7 @@ class LiteratureSearchDialog:
             self._idx_counter += 1
             r["_query"] = query_label
             r["_idx"] = self._idx_counter
+            r["_dbid"] = r.get("id")
             r["_gemini_reason"] = reason
             r["_screen_engine"] = engine
             if "created_at" not in r:
@@ -4466,6 +4473,7 @@ PDF链接：{r.get('pdfUrl', '')}
         removed = 0
         removed_links = []
         removed_titles = []
+        removed_ids = []
         removed_items = []  # save for undo
         for r in self._results[:]:
             title = r.get("title", "").strip().lower()
@@ -4477,6 +4485,7 @@ PDF链接：{r.get('pdfUrl', '')}
                     pass
                 self._results.remove(r)
                 removed_items.append(dict(r))
+                removed_ids.append(r.get("_dbid"))
                 link = r.get("link", "")
                 if link:
                     removed_links.append(link)
@@ -4492,6 +4501,7 @@ PDF链接：{r.get('pdfUrl', '')}
                 "items": removed_items,
                 "removed_links": removed_links,
                 "removed_titles": removed_titles,
+                "removed_ids": removed_ids,
             })
             if len(self._undo_stack) > 10:
                 self._undo_stack.pop(0)
@@ -4500,8 +4510,8 @@ PDF链接：{r.get('pdfUrl', '')}
         self._undo_log_var.set(f"上次: 去重 {len(removed_items)}条")
         # Sync to database
         import database as db
-        if removed_links or removed_titles:
-            db.mark_scholar_results_status(removed_links, removed_titles, "deduped")
+        if removed_ids:
+            db.mark_scholar_results_status_by_ids(removed_ids, "deduped")
         for qlabel in self._query_groups:
             self._query_groups[qlabel] = [r for r in self._query_groups[qlabel] if r in self._results]
             count = len(self._query_groups[qlabel])
@@ -4520,11 +4530,13 @@ PDF链接：{r.get('pdfUrl', '')}
         import database as db
         del_links = []
         del_titles = []
+        del_ids = []
         for iid in sel:
             if iid.startswith("L_"):
                 idx = int(iid.split("_")[1])
                 for r in self._results:
                     if r.get("_idx") == idx:
+                        del_ids.append(r.get("_dbid"))
                         link = r.get("link", "")
                         if link:
                             del_links.append(link)
@@ -4536,8 +4548,8 @@ PDF链接：{r.get('pdfUrl', '')}
                 self._tree.delete(iid)
             except tk.TclError:
                 pass
-        if del_links or del_titles:
-            db.mark_scholar_results_status(del_links, del_titles, "cleaned")
+        if del_ids:
+            db.mark_scholar_results_status_by_ids(del_ids, "cleaned")
         # Update group counts
         for qlabel in list(self._query_groups.keys()):
             self._query_groups[qlabel] = [r for r in self._query_groups[qlabel] if r in self._results]
@@ -4590,18 +4602,15 @@ PDF链接：{r.get('pdfUrl', '')}
             return
 
         import database as db
-        links = []
-        titles = []
+        ids = []
         for r in self._results:
             if r["_idx"] in leaf_ids:
                 r["tags"] = tag
-                link = r.get("link", "")
-                if link:
-                    links.append(link)
-                else:
-                    titles.append(r.get("title", ""))
-        if links or titles:
-            db.mark_scholar_results_tags(links, titles, tag)
+                rid = r.get("_dbid")
+                if rid is not None:
+                    ids.append(rid)
+        if ids:
+            db.mark_scholar_results_tags_by_ids(ids, tag)
         for iid in sel:
             if iid.startswith("L_"):
                 self._tree.set(iid, "tags", tag)
@@ -4629,10 +4638,12 @@ PDF链接：{r.get('pdfUrl', '')}
         import database as db
         links_to_clean = []
         titles_to_clean = []
+        ids_to_clean = []
         removed_items = []  # save for undo
         for r in self._results:
             if r["_idx"] in leaf_ids:
                 removed_items.append(dict(r))
+                ids_to_clean.append(r.get("_dbid"))
                 link = r.get("link", "")
                 if link:
                     links_to_clean.append(link)
@@ -4645,6 +4656,7 @@ PDF链接：{r.get('pdfUrl', '')}
             "items": removed_items,
             "cleaned_links": links_to_clean,
             "cleaned_titles": titles_to_clean,
+            "cleaned_ids": ids_to_clean,
         })
         if len(self._undo_stack) > 10:
             self._undo_stack.pop(0)
@@ -4652,8 +4664,8 @@ PDF链接：{r.get('pdfUrl', '')}
         self._undo_btn.config(state="normal", text=f"撤销({n})")
         self._undo_log_var.set(f"上次: 清洗 {len(removed_items)}条")
 
-        if links_to_clean or titles_to_clean:
-            db.mark_scholar_results_status(links_to_clean, titles_to_clean, "cleaned")
+        if ids_to_clean:
+            db.mark_scholar_results_status_by_ids(ids_to_clean, "cleaned")
 
         self._results = [r for r in self._results if r["_idx"] not in leaf_ids]
         for iid in sel:
@@ -4694,20 +4706,18 @@ PDF链接：{r.get('pdfUrl', '')}
         import database as db
 
         if op_type == "dedup":
-            removed_links = data.get("removed_links", [])
-            removed_titles = data.get("removed_titles", [])
-            if removed_links or removed_titles:
+            removed_ids = data.get("removed_ids", [])
+            if removed_ids:
                 try:
-                    db.mark_scholar_results_status(removed_links, removed_titles, "active")
+                    db.mark_scholar_results_status_by_ids(removed_ids, "active")
                 except Exception as e:
                     print(f"[undo] schol dedup undo error: {e}")
 
         elif op_type == "clean":
-            cleaned_links = data.get("cleaned_links", [])
-            cleaned_titles = data.get("cleaned_titles", [])
-            if cleaned_links or cleaned_titles:
+            cleaned_ids = data.get("cleaned_ids", [])
+            if cleaned_ids:
                 try:
-                    db.mark_scholar_results_status(cleaned_links, cleaned_titles, "ds_selected")
+                    db.mark_scholar_results_status_by_ids(cleaned_ids, "ds_selected")
                 except Exception as e:
                     print(f"[undo] schol clean undo error: {e}")
 
@@ -5072,22 +5082,17 @@ PDF链接：{extra.get('pdf_url', '')}
                 return
 
             reason = result["reason"]
-            links = []
-            titles = []
+            ids = []
             reasons_map = {}
             for iid in d_sel:
                 extra = _raw_detail.get(iid, {})
-                link = extra.get("link", "")
-                title = extra.get("title", "")
-                if link:
-                    links.append(link)
-                    reasons_map[link] = reason
-                if title:
-                    titles.append(title)
-                    reasons_map[title] = reason
-            if not links and not titles:
+                rid = extra.get("id")
+                if rid is not None:
+                    ids.append(rid)
+                    reasons_map[rid] = reason
+            if not ids:
                 return
-            db.mark_scholar_results_gemini_selected(links, titles, reasons_map)
+            db.mark_scholar_results_gemini_selected_by_ids(ids, reasons_map)
             on_select_query(None)
             self._refresh_from_db()
 

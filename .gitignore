@@ -1,6 +1,7 @@
 # ===== Secrets & local config (never commit) =====
 config.local.json
 .claude/
+备份/
 
 # ===== Working database (large, not the canonical dataset) =====
 architecture.db
