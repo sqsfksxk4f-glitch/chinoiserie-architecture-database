@@ -69,7 +69,7 @@ The software talks to LLMs through four configurable channels (OpenAI-compatible
 
 ## Data
 
-The canonical dataset — **686 cases + 125 zero-case countries, 24 fields** — is published at ScienceDB (DOI: `10.57760/sciencedb.45005`) and included with the paper as `supplementary_table_case_database.xlsx` / `.csv`. The software's working SQLite database lives in `data/architecture.db`.
+The canonical dataset — **686 cases + 125 zero-case countries, 15 core fields** — is published at ScienceDB (DOI: `10.57760/sciencedb.45005`) and included with the paper as `case_database.xlsx`. The software's working SQLite database lives in `data/architecture.db`.
 
 ## Citation
 
